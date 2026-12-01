@@ -48,6 +48,14 @@ WEBUI_SERVICE_FILE="/etc/systemd/system/${WEBUI_SERVICE_NAME}.service"
 WEBUI_APP_DIR="/opt/${WEBUI_SERVICE_NAME}"
 
 # Stop any running Web UI processes (Step 1/7)
+sudo systemctl disable --now doh-captive-portal.timer || true
+sudo systemctl stop doh-captive-portal.service || true
+if [[ -x /usr/local/sbin/doh-captive-portal ]]; then
+  sudo /usr/local/sbin/doh-captive-portal --restore
+fi
+sudo rm -f /etc/systemd/system/doh-captive-portal.{service,timer}
+sudo rm -f /etc/NetworkManager/conf.d/90-doh-switcher.conf /usr/local/sbin/doh-captive-portal
+sudo systemctl reload NetworkManager || true
 echo -e "${YELLOW}[1/7] Stopping any running Web UI processes...${NC}"
 sudo pkill -f "${WEBUI_APP_DIR}/app.py" || true
 echo -e "${GREEN}[OK] Web UI processes stopped${NC}"

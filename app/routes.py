@@ -2,7 +2,9 @@ import datetime
 import json
 import sqlite3
 import subprocess
-from flask import render_template, request, redirect, url_for, flash, jsonify, current_app
+import secrets
+from pathlib import Path
+from flask import render_template, request, redirect, url_for, flash, jsonify, current_app, abort
 from app.models import test_results, ping_history, DEFAULT_PROVIDERS
 from app.services.provider_service import load_providers, save_providers, backup_config, restore_config
 from app.services.dns_service import (
@@ -18,9 +20,10 @@ from app.services.vpn_service import is_vpn_mode_active, enable_vpn_mode, disabl
 
 
 def register_routes(app):
+    portal_token = secrets.token_urlsafe(32)
     
     @app.route("/")
-    def index():
+    def index(portal_error=None):
         providers = load_providers()
         current_provider_name, full_provider, base_provider = get_current_provider()
         service_status = get_service_status()
@@ -36,8 +39,30 @@ def register_routes(app):
             network_info=network_info,
             default_providers=DEFAULT_PROVIDERS,
             test_results=test_results,
-            test_interval=app.config['TEST_INTERVAL'], vpn_mode_active=vpn_mode_active
+            test_interval=app.config['TEST_INTERVAL'], vpn_mode_active=vpn_mode_active,
+            portal_active=Path('/var/lib/doh-switcher/captive-portal.json').exists(),
+            portal_token=portal_token, portal_error=portal_error
         )
+
+    @app.route('/captive_portal', methods=['POST'])
+    @require_sudo
+    def captive_portal():
+        if request.remote_addr not in ('127.0.0.1', '::1'):
+            abort(403)
+        if not secrets.compare_digest(request.form.get('csrf_token', '').encode(), portal_token.encode()):
+            abort(403)
+        action = request.form.get('action')
+        if action not in ('login', 'restore'):
+            abort(400)
+        try:
+            subprocess.run(['/usr/local/sbin/doh-captive-portal', '--' + action],
+                           check=True, capture_output=True, text=True, timeout=90)
+        except (OSError, subprocess.SubprocessError) as error:
+            log_event(f'Wi-Fi login action failed: {error}', 'error')
+            return index(portal_error='Could not prepare Wi-Fi login. Check that Wi-Fi is connected and try again.'), 503
+        if action == 'login':
+            return redirect('http://network-test.debian.org/nm', code=303)
+        return redirect(url_for('index'), code=303)
 
     @app.route("/select_provider", methods=["POST"])
     @require_sudo

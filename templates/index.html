@@ -69,6 +69,17 @@
         {% endwith %}
 
 
+        <section class="portal-controls" aria-labelledby="portal-heading">
+            <h2 id="portal-heading">Wi-Fi Login</h2>
+            <p>{% if portal_active %}Wi-Fi DNS is temporarily active. Your selected DNS returns automatically after login and when it is reachable.{% else %}Captive portals are detected automatically. If the login page does not appear, use Wi-Fi Login.{% endif %}</p>
+            {% if portal_error %}<p role="alert">{{ portal_error }}</p>{% endif %}
+            <form action="{{ url_for('captive_portal') }}" method="post" aria-labelledby="portal-heading">
+                <input type="hidden" name="csrf_token" value="{{ portal_token }}">
+                <button type="submit" name="action" value="login">Wi-Fi Login</button>
+                <button type="submit" name="action" value="restore">Restore Selected DNS</button>
+            </form>
+        </section>
+
         {% if vpn_mode_active %}
         <div class="bg-m-green/20 backdrop-blur-xl border border-m-green/30 rounded-2xl p-6 mb-8 text-center shadow-lg">
             <i class="material-icons-outlined text-4xl text-m-green mb-2">security</i>

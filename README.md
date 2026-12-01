@@ -253,3 +253,35 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ---
 
 **Note:** The installer automatically handles Cloudflared setup. Run `sudo ./install.sh`, or see the [Prerequisites guide](Prerequisites/README.md) for manual installation steps.
+
+## Captive portal support
+
+A small systemd timer checks connected Wi-Fi every 20 seconds. It resolves the Debian
+connectivity endpoint through the Wi-Fi DHCP DNS and binds its HTTP probe to that
+interface, so custom DNS and Tailscale cannot mask a login page. A redirect or login
+response temporarily switches the system to Wi-Fi DNS. Timeouts and server failures
+alone do not change DNS.
+
+After login, the selected DNS returns once its resolver is reachable. Disconnecting
+or changing Wi-Fi also restores it. Selecting another provider manually takes
+precedence. Recovery state survives reboot. The existing DNS proxy and VPN services
+are not stopped; a VPN blocking local portal traffic may need to be paused separately.
+
+The **Wi-Fi Login** panel at http://localhost:5003 works without external JavaScript.
+Its login button prepares network DNS and opens a plain HTTP page for portal
+redirection. **Restore Selected DNS** ends the temporary mode immediately.
+These actions accept only local requests with an anti-CSRF token.
+
+Manual controls:
+
+```bash
+sudo /usr/local/sbin/doh-captive-portal --login
+sudo /usr/local/sbin/doh-captive-portal --restore
+sudo /usr/local/sbin/doh-captive-portal --status
+journalctl -u doh-captive-portal.service -n 20
+```
+
+Requires NetworkManager, curl, dig and e2fsprogs (chattr/lsattr). NetworkManager uses
+`dns=default` with `rc-manager=unmanaged`: it tracks network DNS without overwriting
+the manager's resolver file. Current automatic detection targets Wi-Fi with IPv4
+DHCP DNS. IPv6-only and portals that provide no DNS response need further support.

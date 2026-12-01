@@ -152,3 +152,10 @@ button, a {
 button:active {
     transform: scale(0.98);
 }
+.portal-controls { margin-block-end: 1.5rem; padding: 1.25rem; border: 1px solid #d0bcff; border-radius: 1rem; background: #fff; color: #271c40; }
+.portal-controls h2 { font-size: 1.125rem; font-weight: 600; margin-block-end: .5rem; }
+.portal-controls p { margin-block-end: .75rem; }
+.portal-controls form { display: flex; flex-wrap: wrap; gap: .75rem; }
+.portal-controls button { min-height: 48px; padding: .5rem 1rem; border: 1px solid #6750a4; border-radius: 1.5rem; background: #6750a4; color: #fff; font: inherit; cursor: pointer; }
+.portal-controls button:focus-visible { outline: 3px solid #271c40; outline-offset: 3px; }
+.portal-controls [role="alert"] { color: #a31919; }

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Wi-Fi for captive portals
+
+[Timer]
+OnBootSec=15
+OnUnitInactiveSec=20
+AccuracySec=2
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=DoH Switcher captive portal DNS recovery
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/doh-captive-portal
+TimeoutStartSec=90
+StateDirectory=doh-switcher
+UMask=0077
+StandardOutput=journal
+StandardError=journal

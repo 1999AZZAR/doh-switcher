@@ -80,6 +80,16 @@ sudo "${WEBUI_VENV_PATH}/bin/pip" install --upgrade pip
 sudo "${WEBUI_VENV_PATH}/bin/pip" install -r "${WEBUI_APP_DIR}/requirements.txt"
 echo -e "${GREEN}[OK] Virtualenv and dependencies installed${NC}"
 
+for tool in nmcli curl dig chattr lsattr; do
+  command -v "$tool" >/dev/null || { echo "Captive portal support requires $tool"; exit 1; }
+done
+sudo install -m 0755 "${SCRIPT_DIR}/scripts/captive_portal.py" /usr/local/sbin/doh-captive-portal
+sudo install -m 0644 "${SCRIPT_DIR}/scripts/doh-captive-portal.service" /etc/systemd/system/
+sudo install -m 0644 "${SCRIPT_DIR}/scripts/doh-captive-portal.timer" /etc/systemd/system/
+sudo install -d /etc/NetworkManager/conf.d
+sudo install -m 0644 "${SCRIPT_DIR}/scripts/90-doh-switcher.conf" /etc/NetworkManager/conf.d/
+sudo systemctl reload NetworkManager
+
 echo -e "${YELLOW}[5/7] Writing systemd service file to ${WEBUI_SERVICE_FILE}...${NC}"
 sudo tee "${WEBUI_SERVICE_FILE}" > /dev/null <<EOF
 [Unit]
@@ -101,6 +111,7 @@ echo -e "${GREEN}[OK] Service file created${NC}"
 
 echo -e "${YELLOW}[6/7] Reloading systemd, enabling and starting the service...${NC}"
 sudo systemctl daemon-reload
+sudo systemctl enable --now doh-captive-portal.timer
 sudo systemctl enable "${WEBUI_SERVICE_NAME}"
 sudo systemctl start "${WEBUI_SERVICE_NAME}"
 echo -e "${GREEN}[OK] Service is up and running${NC}"

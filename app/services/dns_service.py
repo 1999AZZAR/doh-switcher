@@ -2,6 +2,8 @@ import subprocess
 import re
 import requests
 import socket
+import fcntl
+import ipaddress
 from urllib.parse import urlparse
 from app.models import SERVICE_FILES
 from app.utils.logging import log_event
@@ -20,14 +22,15 @@ def get_provider_type(url):
 def set_system_dns(nameserver):
     """Update /etc/resolv.conf with the specified nameserver."""
     try:
-        # Check if file is immutable and remove the bit if so
-        subprocess.run(["sudo", "chattr", "-i", RESOLV_CONF], check=False)
-        
-        with open(RESOLV_CONF, "w") as f:
-            f.write(f"nameserver {nameserver}\n")
-            
-        # Restore immutable bit to prevent OS from overwriting it
-        subprocess.run(["sudo", "chattr", "+i", RESOLV_CONF], check=False)
+        nameserver = str(ipaddress.ip_address(nameserver))
+        with open("/run/lock/doh-switcher-dns.lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            subprocess.run(["sudo", "chattr", "-i", RESOLV_CONF], check=True)
+            try:
+                with open(RESOLV_CONF, "w") as f:
+                    f.write(f"nameserver {nameserver}\n")
+            finally:
+                subprocess.run(["sudo", "chattr", "+i", RESOLV_CONF], check=True)
         
         log_event(f"Updated system DNS to {nameserver}")
     except IOError as e:
