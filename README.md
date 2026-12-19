@@ -197,8 +197,6 @@ doh-switcher/
 └── config.py               # Configuration
 ```
 
-For detailed architecture documentation, see [ARCHITECTURE.md](ARCHITECTURE.md)
-
 ### Logging
 
 The application logs all actions to `doh_manager.log` for troubleshooting and auditing purposes.
